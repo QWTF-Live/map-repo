@@ -7,6 +7,19 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      # QWTF Live publishes into the demo bucket's maps/ prefix, which the game
+      # servers and the web demo player both read. The rest of that bucket is
+      # the demo archive, and the sync below runs with --delete: aimed at the
+      # bucket root it would take every demo with it. Refuse anything else.
+      - name: Check the upload target
+        run: |
+          case "$AWS_S3_PACKAGE_BUCKET" in
+            s3://qwtflive-demos/maps|s3://qwtflive-demos/maps/) ;;
+            *) echo "AWS_S3_PACKAGE_BUCKET must be s3://qwtflive-demos/maps, not '$AWS_S3_PACKAGE_BUCKET'" >&2; exit 1 ;;
+          esac
+        env:
+          AWS_S3_PACKAGE_BUCKET: ${{ secrets.AWS_S3_PACKAGE_BUCKET }}
+
       - name: Maximize build space
         uses: easimon/maximize-build-space@master
         with:
@@ -47,7 +60,7 @@ jobs:
             rm -rf ${package_path}
           done
           pwd
-          /usr/local/bin/aws s3 sync --size-only fortress/maps ${{ secrets.AWS_S3_PACKAGE_BUCKET }} --delete --region ap-southeast-2 --debug
+          /usr/local/bin/aws s3 sync --size-only fortress/maps ${{ secrets.AWS_S3_PACKAGE_BUCKET }} --delete --region us-east-1 --debug
         env:
           AWS_S3_PACKAGE_BUCKET: ${{ secrets.AWS_S3_PACKAGE_BUCKET }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
