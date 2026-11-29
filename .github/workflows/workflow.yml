@@ -30,22 +30,18 @@ jobs:
           remove-docker-images: 'true'
 
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           lfs: 'true'
 
-      - name: Set up Python
-        uses: actions/setup-python@v2
-        with:
-          python-version: '3.9'
-
+      # The runner image ships AWS CLI v2 at /usr/local/bin/aws, which is what
+      # the upload below calls. Python was only here to pip-install awscli, and
+      # setup-python no longer has 3.9 for the current runner image.
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cron curl zip
-          curl -O https://bootstrap.pypa.io/pip/3.9/get-pip.py
-          python3 get-pip.py
-          pip3 install awscli --upgrade
+          sudo apt-get install -y curl zip
+          /usr/local/bin/aws --version
 
       - name: Grab AWS JS S3 explorer
         run: |
