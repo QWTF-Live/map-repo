@@ -56,7 +56,12 @@ jobs:
             rm -rf ${package_path}
           done
           pwd
-          /usr/local/bin/aws s3 sync --size-only fortress/maps ${{ secrets.AWS_S3_PACKAGE_BUCKET }} --delete --region us-east-1 --debug
+          # A map is never changed under its name, so browsers and the web demo
+          # player may keep it forever. The explorer page is the exception: it
+          # goes up on its own without the header, so a new copy shows up.
+          /usr/local/bin/aws s3 sync --size-only fortress/maps ${{ secrets.AWS_S3_PACKAGE_BUCKET }} --delete --region us-east-1 --debug \
+            --exclude index.html --cache-control "public, max-age=31536000, immutable"
+          /usr/local/bin/aws s3 cp fortress/maps/index.html "${AWS_S3_PACKAGE_BUCKET%/}/index.html" --region us-east-1 --cache-control "no-cache"
         env:
           AWS_S3_PACKAGE_BUCKET: ${{ secrets.AWS_S3_PACKAGE_BUCKET }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
